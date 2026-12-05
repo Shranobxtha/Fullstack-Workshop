@@ -6,7 +6,7 @@
 	<meta name="viewport" content="width=device-width,
 	initial-scale=1.0">
 	<title>Student Learning Platform</title>
-  <link rel="icon" type="image/png" href="/images/logo.png">
+  <link rel="icon" type="image/png" href="/images/Logo.png">
 	<link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -46,13 +46,20 @@
         <h2>Popular Courses</h2>
         <div class="gallery">
           <?php
+            require_once 'functions.php';
+
             $courses = [
-              ["id"=>"01", "card"=>"card feature", "img_alt"=>"PHP/MYSQL logo", "img_src"=>"https://miro.medium.com/v2/resize:fit:828/format:webp/0*yQiGbHGeV0tko6EW.png", "question"=>"Wanna Become a Backend Web Developer?", "title"=>"PHP / MYSQL", "description"=>"This course helps you with the basics of PHP and MYSQL so that you can make your website dynamic and alive.", "read_more" => "#"],
-              ["id"=>"02", "card"=>"card", "img_alt"=>"Java logo", "img_src"=>"https://static.vecteezy.com/system/resources/thumbnails/048/332/150/small/java-programming-language-java-logo-free-png.png", "question"=>"Wanna create an android app?", "title"=>"Java", "description"=>"This is a beginner course in Java for app development for android systems. You learn the basics first then create your own app.", "read_more" => "#"],
-              ["id"=>"03", "card"=>"card", "img_alt"=>"HTML5/CSS3 logo", "img_src"=>"https://play-lh.googleusercontent.com/EeM4ZGle00SEQIaYV0cRcI7ieGeoub_1DkeC4sxXrg87_URoL6E-kQzYZyCbrWS4s9TdQZut3w-UlqfClqljuLo", "question"=>"Wanna create a website?", "title"=>"HTML5 / CSS3", "description"=>"This course helps you to create any website and implement styling of your choosing. You will learn the basics of HTML5 and CSS3 and learn to make a resonsive site.", "read_more" => "#"],
-              ["id"=>"04", "card"=>"card", "img_alt"=>"Python logo", "img_src"=>"https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Python-logo-notext.svg/3840px-Python-logo-notext.svg.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail", "question"=>"Become a data Scientist", "title"=>"Python", "description"=>"In this course you begin with the basics of Python and then learn to use the Numpy library and implement different models to analyze data.", "read_more" => "#"],
-              ["id"=>"05", "card"=>"card", "img_alt"=>"Unity logo", "img_src"=>"https://cdn.icon-icons.com/icons2/233/PNG/512/Unity_26208.png", "question"=>"Create a game with Unity", "title"=>"Unity", "description"=>"This course offers you a comprehensive guidance on creating games in the Unity Engine.", "read_more" => "#"]
+              ["id"=>"01", "card"=>"card feature", "img_alt"=>"PHP/MYSQL logo", "img_src"=>"https://miro.medium.com/v2/resize:fit:828/format:webp/0*yQiGbHGeV0tko6EW.png", "question"=>"Wanna Become a Backend Web Developer?", "title"=>"PHP / MYSQL", "description"=>"This course helps you with the basics of PHP and MYSQL so that you can make your website dynamic and alive.","category"=>["Level"=>"Intermediate", "Length"=>3] , "read_more" => "#"],
+              ["id"=>"02", "card"=>"card", "img_alt"=>"Java logo", "img_src"=>"https://static.vecteezy.com/system/resources/thumbnails/048/332/150/small/java-programming-language-java-logo-free-png.png", "question"=>"Wanna create an android app?", "title"=>"Java", "description"=>"This is a beginner course in Java for app development for android systems. You learn the basics first then create your own app.","category"=>["Level"=>"Intermediate", "Length"=>4] , "read_more" => "#"],
+              ["id"=>"03", "card"=>"card", "img_alt"=>"HTML5/CSS3 logo", "img_src"=>"https://play-lh.googleusercontent.com/EeM4ZGle00SEQIaYV0cRcI7ieGeoub_1DkeC4sxXrg87_URoL6E-kQzYZyCbrWS4s9TdQZut3w-UlqfClqljuLo", "question"=>"Wanna create a website?", "title"=>"HTML5 / CSS3", "description"=>"This course helps you to create any website and implement styling of your choosing. You will learn the basics of HTML5 and CSS3 and learn to make a resonsive site.","category"=>["Level"=>"Beginner", "Length"=>7] , "read_more" => "#"],
+              ["id"=>"04", "card"=>"card", "img_alt"=>"Python logo", "img_src"=>"https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Python-logo-notext.svg/3840px-Python-logo-notext.svg.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail", "question"=>"Become a data Scientist", "title"=>"Python", "description"=>"In this course you begin with the basics of Python and then learn to use the Numpy library and implement different models to analyze data.","category"=>["Level"=>"Beginner", "Length"=>12] , "read_more" => "#"],
+              ["id"=>"05", "card"=>"card", "img_alt"=>"Unity logo", "img_src"=>"https://cdn.icon-icons.com/icons2/233/PNG/512/Unity_26208.png", "question"=>"Create a game with Unity", "title"=>"Unity", "description"=>"This course offers you a comprehensive guidance on creating games in the Unity Engine.","category"=>["Level"=>"Intermediate", "Length"=>1] , "read_more" => "#"]
             ];
+
+            $beginnerCourses = getCoursesByLevel($courses, "Beginner");
+            $intermediateCourses = getCoursesByLevel($courses, "Intermediate");
+            $courseSummaries = getCourseSummaries($courses);
+            $totalWeeks = getTotalWeeks($courses);
 
             foreach ($courses as $course) {
               echo "<article class='{$course['card']}'>";
@@ -67,6 +74,56 @@
             }
           ?>
         </div>
+      </section>
+
+      <section class="gallery-section" id="beginner">
+        <h2>Beginner Courses</h2>
+        <div class="gallery">
+          <?php
+            foreach ($beginnerCourses as $course) {
+              echo "<article class='{$course['card']}'>";
+              echo "<img src='{$course['img_src']}' alt='{$course['img_alt']}'>";
+              echo "<div class='card-body'>";
+              echo "  <p class='card-meta'><span>{$course['id']}</span>{$course['question']}</p>";
+              echo "  <h3>{$course['title']}</h3>";
+              echo "  <p>{$course['description']}</p>";
+              echo "  <a href='{$course['read_more']}' class='card-link'>Read more</a>";
+              echo "</div>";
+              echo "</article>"; 
+            }
+          ?>
+        </div>
+      </section>
+
+      <section class="gallery-section" id="intermediate">
+        <h2>Intermediate Courses</h2>
+        <div class="gallery">
+          <?php
+            foreach ($intermediateCourses as $course) {
+              echo "<article class='{$course['card']}'>";
+              echo "<img src='{$course['img_src']}' alt='{$course['img_alt']}'>";
+              echo "<div class='card-body'>";
+              echo "  <p class='card-meta'><span>{$course['id']}</span>{$course['question']}</p>";
+              echo "  <h3>{$course['title']}</h3>";
+              echo "  <p>{$course['description']}</p>";
+              echo "  <a href='{$course['read_more']}' class='card-link'>Read more</a>";
+              echo "</div>";
+              echo "</article>"; 
+            }
+          ?>
+        </div>
+      </section>
+
+      <section class="gallery-section" id="glance">
+        <h2>Courses at a glance</h2>
+          <?php
+            echo "<ul>";
+            foreach ($courseSummaries as $summary) {
+              echo "<li>$summary</li>";
+            }
+            echo "</ul>";
+            echo "<p>Total study time: " . formatDuration($totalWeeks) . "</p>"; 
+          ?>
       </section>
 
       <section class="gallery-section" id="video">
@@ -92,7 +149,7 @@
               echo "  <p class='card-meta'><span>{$course['id']}</span>{$course['question']}</p>";
               echo "  <h3>{$course['title']}</h3>";
               echo "  <p>{$course['description']}</p>";
-              echo "  <a href='{$course['read_more']}' target='_blank' class='card-link'>Read more</a>";
+              echo "  <a href='{$course['read_more']}' target='_blank' class='card-link'>View Full Video</a>";
               echo "</div>";
               echo "</article>"; 
             }
@@ -122,8 +179,8 @@
         <dd>We conduct online sessions on a weekly basis to further explain the topics with live demo.</dd>
       </dl>
 
-      <h3>Dial-up Internet Sound</h3>
-      <p>Listen to How a Computer connected to the internet back in the days.</p>
+      <h3>Enjoy a relaxing music while you study.</h3>
+      <p>Play this music only when you feel distracted.</p>
       <audio controls>
         <source src="audios/start.mp3" type="audio/mpeg">
         <source src="audios/start.ogg" type="audio/ogg">
