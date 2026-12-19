@@ -163,11 +163,14 @@ $levels = $pdo->query(
               echo "<p>No records found.</p>";
             }
 
+            $n = ($page - 1) * $perPage;
+
             foreach ($courses as $course) {
+              $n++;
               echo "<article class='" . htmlspecialchars($course['card']) . "'>";
               echo "<img src='" . htmlspecialchars($course['img_src'] ?? '') . "' alt='" . htmlspecialchars($course['img_alt']) . "' referrerpolicy='no-referrer'>";
               echo "<div class='card-body'>";
-              echo "  <p class='card-meta'><span>" . htmlspecialchars($course['id']) . "</span>" . htmlspecialchars($course['question']) . "</p>";
+              echo "  <p class='card-meta'><span>" . str_pad((string) $n, 2, '0', STR_PAD_LEFT) . "</span>" . htmlspecialchars($course['question']) . "</p>";
               echo "  <h3>" . htmlspecialchars($course['title']) . "</h3>";
               echo "  <p>" . htmlspecialchars($course['description']) . "</p>";
               echo "  <a href='" . htmlspecialchars($course['read_more'] ?? '#') . "' class='card-link'>Read more</a>";
