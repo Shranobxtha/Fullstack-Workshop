@@ -16,7 +16,7 @@
 
 			<ul class="nav-links">
 				<li><a href="#popular">Courses</a></li>
-				<li><a href="#forums">Forums</a></li>
+				<li><a href="add.php">Add Course</a></li>
 				<li><a href="#video">Videos</a></li>
 				<li><a href="#about">About Us</a></li>
 			</ul>
@@ -46,31 +46,58 @@
         <h2>Popular Courses</h2>
         <div class="gallery">
           <?php
+            require __DIR__ . '/connect.php';
             require_once 'functions.php';
 
-            $courses = [
-              ["id"=>"01", "card"=>"card feature", "img_alt"=>"PHP/MYSQL logo", "img_src"=>"https://miro.medium.com/v2/resize:fit:828/format:webp/0*yQiGbHGeV0tko6EW.png", "question"=>"Wanna Become a Backend Web Developer?", "title"=>"PHP / MYSQL", "description"=>"This course helps you with the basics of PHP and MYSQL so that you can make your website dynamic and alive.","category"=>["Level"=>"Intermediate", "Length"=>3] , "read_more" => "#"],
-              ["id"=>"02", "card"=>"card", "img_alt"=>"Java logo", "img_src"=>"https://static.vecteezy.com/system/resources/thumbnails/048/332/150/small/java-programming-language-java-logo-free-png.png", "question"=>"Wanna create an android app?", "title"=>"Java", "description"=>"This is a beginner course in Java for app development for android systems. You learn the basics first then create your own app.","category"=>["Level"=>"Intermediate", "Length"=>4] , "read_more" => "#"],
-              ["id"=>"03", "card"=>"card", "img_alt"=>"HTML5/CSS3 logo", "img_src"=>"https://play-lh.googleusercontent.com/EeM4ZGle00SEQIaYV0cRcI7ieGeoub_1DkeC4sxXrg87_URoL6E-kQzYZyCbrWS4s9TdQZut3w-UlqfClqljuLo", "question"=>"Wanna create a website?", "title"=>"HTML5 / CSS3", "description"=>"This course helps you to create any website and implement styling of your choosing. You will learn the basics of HTML5 and CSS3 and learn to make a resonsive site.","category"=>["Level"=>"Beginner", "Length"=>7] , "read_more" => "#"],
-              ["id"=>"04", "card"=>"card", "img_alt"=>"Python logo", "img_src"=>"https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Python-logo-notext.svg/3840px-Python-logo-notext.svg.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail", "question"=>"Become a data Scientist", "title"=>"Python", "description"=>"In this course you begin with the basics of Python and then learn to use the Numpy library and implement different models to analyze data.","category"=>["Level"=>"Beginner", "Length"=>12] , "read_more" => "#"],
-              ["id"=>"05", "card"=>"card", "img_alt"=>"Unity logo", "img_src"=>"https://cdn.icon-icons.com/icons2/233/PNG/512/Unity_26208.png", "question"=>"Create a game with Unity", "title"=>"Unity", "description"=>"This course offers you a comprehensive guidance on creating games in the Unity Engine.","category"=>["Level"=>"Intermediate", "Length"=>1] , "read_more" => "#"]
-            ];
+            $stmt = $pdo->prepare(
+              'SELECT LPAD(c.c_id, 2, "0") AS id,
+                      r.card_type AS card,
+                      r.img_alt,
+                      r.img_src,
+                      c.c_question AS question,
+                      c.c_title AS title,
+                      c.c_description AS description,
+                      c.c_readMore AS read_more,
+                      cat.cat_level,
+                      c.c_length
+               FROM wp_Course c
+               INNER JOIN wp_Resource r ON c.res_id = r.res_id
+               INNER JOIN wp_Category cat ON c.cat_id = cat.cat_id
+               ORDER BY c.c_id'
+            );
+            $stmt->execute();
+            $courses = $stmt->fetchAll();
+
+            // Temporary bridge: your Beginner/Intermediate/glance sections still
+            // expect the old "category" shape. We remove this in a later step.
+            foreach ($courses as $i => $course) {
+              $courses[$i]['category'] = [
+                'Level' => $course['cat_level'],
+                'Length' => $course['c_length']
+              ];
+            }
 
             $beginnerCourses = getCoursesByLevel($courses, "Beginner");
             $intermediateCourses = getCoursesByLevel($courses, "Intermediate");
             $courseSummaries = getCourseSummaries($courses);
             $totalWeeks = getTotalWeeks($courses);
 
+            if (!$courses) {
+              echo "<p>No records found.</p>";
+            }
+
             foreach ($courses as $course) {
-              echo "<article class='{$course['card']}'>";
-              echo "<img src='{$course['img_src']}' alt='{$course['img_alt']}'>";
+              echo "<article class='" . htmlspecialchars($course['card']) . "'>";
+              echo "<img src='" . htmlspecialchars($course['img_src'] ?? '') . "' alt='" . htmlspecialchars($course['img_alt']) . "' referrerpolicy='no-referrer'>";
               echo "<div class='card-body'>";
-              echo "  <p class='card-meta'><span>{$course['id']}</span>{$course['question']}</p>";
-              echo "  <h3>{$course['title']}</h3>";
-              echo "  <p>{$course['description']}</p>";
-              echo "  <a href='{$course['read_more']}' class='card-link'>Read more</a>";
+              echo "  <p class='card-meta'><span>" . htmlspecialchars($course['id']) . "</span>" . htmlspecialchars($course['question']) . "</p>";
+              echo "  <h3>" . htmlspecialchars($course['title']) . "</h3>";
+              echo "  <p>" . htmlspecialchars($course['description']) . "</p>";
+              echo "  <a href='" . htmlspecialchars($course['read_more'] ?? '#') . "' class='card-link'>Read more</a>";
+              echo "  <a href='edit.php?id=" . (int) $course['id'] . "' class='card-link'>Edit</a>";
+              echo "  <a href='delete.php?id=" . (int) $course['id'] . "' class='card-link'>Delete</a>";
               echo "</div>";
-              echo "</article>"; 
+              echo "</article>";
             }
           ?>
         </div>
@@ -82,7 +109,7 @@
           <?php
             foreach ($beginnerCourses as $course) {
               echo "<article class='{$course['card']}'>";
-              echo "<img src='{$course['img_src']}' alt='{$course['img_alt']}'>";
+              echo "<img src='{$course['img_src']}' alt='{$course['img_alt']}' referrerpolicy='no-referrer'>";
               echo "<div class='card-body'>";
               echo "  <p class='card-meta'><span>{$course['id']}</span>{$course['question']}</p>";
               echo "  <h3>{$course['title']}</h3>";
@@ -101,7 +128,7 @@
           <?php
             foreach ($intermediateCourses as $course) {
               echo "<article class='{$course['card']}'>";
-              echo "<img src='{$course['img_src']}' alt='{$course['img_alt']}'>";
+              echo "<img src='{$course['img_src']}' alt='{$course['img_alt']}' referrerpolicy='no-referrer'>";
               echo "<div class='card-body'>";
               echo "  <p class='card-meta'><span>{$course['id']}</span>{$course['question']}</p>";
               echo "  <h3>{$course['title']}</h3>";

@@ -256,6 +256,96 @@ audio {
   margin-top: 0.5rem;
 }
 
+/* ---------- Form pages (add / edit / delete) ---------- */
+main.form-page {
+  display: block;
+  max-width: 640px;
+}
+
+.form-page h1 {
+  font-size: 2.4rem;
+  margin-bottom: 1.5rem;
+}
+
+.form-page form {
+  background: var(--surface);
+  border: 1px solid var(--stone);
+  padding: 1.6rem;
+}
+
+.form-page label {
+  display: block;
+  margin-top: 1.1rem;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--stone-text);
+}
+.form-page label:first-of-type { margin-top: 0; }
+
+.form-page input[type="text"],
+.form-page input[type="file"],
+.form-page textarea,
+.form-page select {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+  padding: 0.7rem 0.8rem;
+  font-family: var(--sans);
+  font-size: 1rem;
+  color: var(--ink);
+  background: var(--white);
+  border: 1px solid var(--stone);
+  border-radius: 6px;
+}
+
+.form-page textarea {
+  min-height: 140px;
+  resize: vertical;
+}
+
+.form-page input:focus,
+.form-page textarea:focus,
+.form-page select:focus {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.form-page button {
+  margin-top: 1.5rem;
+  margin-right: 1rem;
+  cursor: pointer;
+  border: 0;
+  background: var(--ink);
+  color: var(--ground);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  padding: 0.85rem 1.5rem;
+  border-radius: 10px;
+}
+.form-page button:hover { background: var(--stone-text); }
+
+.form-page form > a {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+/* error messages */
+.errors {
+  margin: 0 0 1.5rem;
+  padding: 1rem 1.2rem 1rem 2.2rem;
+  background: #F6E3E3;
+  border: 1px solid #B00020;
+  color: #7A0016;
+  border-radius: 6px;
+}
+.errors li { margin: 0.2rem 0; }
+
 /* tablet responsive */
 @media (max-width: 768px) {
   nav {
@@ -295,7 +385,16 @@ audio {
     max-height: 70%;
     margin: auto;
   }
+
+  /* ---------- Form pages (add / edit / delete) ---------- */
+
+  main.form-page { max-width: 100%; }
+  .form-page h1 { font-size: 2rem; }
 }
+
+
+
+
 
 /* mobile responsive */
 @media (max-width: 480px) {
@@ -349,4 +448,19 @@ audio {
     grid-template-columns: minmax(0, 1fr);
   }
   .site-header { padding: 0 1rem; }
+
+  /* ---------- Form pages (add / edit / delete) ---------- */
+
+  .form-page h1 { font-size: 1.6rem; }
+  .form-page form { padding: 1.1rem; }
+  .form-page button {
+    display: block;
+    width: 100%;
+    margin-right: 0;
+  }
+  .form-page form > a {
+    display: block;
+    text-align: center;
+    margin-top: 1rem;
+  }
 }
