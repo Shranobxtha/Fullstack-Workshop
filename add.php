@@ -9,6 +9,7 @@ $description = '';
 $readMore = '';
 $length = '';
 $catId = false;
+$imgLink = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $title = trim($_POST['title'] ?? '');
@@ -17,6 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $readMore = trim($_POST['read_more'] ?? '');
   $length = filter_var($_POST['length'] ?? '', FILTER_VALIDATE_INT);
   $catId = filter_var($_POST['cat_id'] ?? '', FILTER_VALIDATE_INT);
+  $imgLink = trim($_POST['img_link'] ?? '');
 
   if ($title === '' || mb_strlen($title) > 100) {
     $errors[] = 'Title is required (maximum 100 characters).';
@@ -44,15 +46,64 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
   }
 
+  $maxSize = 2 * 1024 * 1024; // 2 MB
+  $allowed = [
+    'image/jpeg' => 'jpg',
+    'image/png'  => 'png',
+    'image/webp' => 'webp',
+  ];
+  $imgSrc = null;
+  $uploadedPath = null;
+  $mime = null;
+  $file = $_FILES['file'] ?? null;
+
+  if ($imgLink !== '') {
+    $scheme = strtolower((string) parse_url($imgLink, PHP_URL_SCHEME));
+    if (mb_strlen($imgLink) > 255
+        || !filter_var($imgLink, FILTER_VALIDATE_URL)
+        || !in_array($scheme, ['http', 'https'], true)) {
+      $errors[] = 'The image link must start with http:// or https:// (maximum 255 characters).';
+    }
+  }
+
+  if ($file !== null && $file['error'] !== UPLOAD_ERR_NO_FILE) {
+    if ($file['error'] !== UPLOAD_ERR_OK) {
+      $errors[] = 'The upload failed. Please try again.';
+    } elseif ($file['size'] > $maxSize) {
+      $errors[] = 'File is too large (maximum 2 MB).';
+    } else {
+      $finfo = new finfo(FILEINFO_MIME_TYPE);
+      $mime = $finfo->file($file['tmp_name']); // the real type
+      if (!isset($allowed[$mime])) {
+        $errors[] = 'Only JPG, PNG or WEBP images are allowed.';
+        $mime = null;
+      }
+    }
+  }
+
+  if (!$errors && $mime !== null) {
+    $newName = bin2hex(random_bytes(16)) . '.' . $allowed[$mime];
+    $uploadedPath = __DIR__ . '/uploads/' . $newName;
+    if (move_uploaded_file($file['tmp_name'], $uploadedPath)) {
+      $imgSrc = 'uploads/' . $newName;
+    } else {
+      $errors[] = 'The image could not be saved.';
+      $uploadedPath = null;
+    }
+  } elseif (!$errors && $imgLink !== '') {
+    $imgSrc = $imgLink;
+  }
+
   if (!$errors) {
     try {
       $pdo->beginTransaction();
 
       $res = $pdo->prepare(
         'INSERT INTO wp_Resource (img_src, img_alt, card_type)
-         VALUES (NULL, :alt, :card)'
+         VALUES (:src, :alt, :card)'
       );
       $res->execute([
+        'src' => $imgSrc,
         'alt' => mb_substr($title . ' logo', 0, 50),
         'card' => 'card'
       ]);
@@ -78,6 +129,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       exit;
     } catch (PDOException $e) {
       $pdo->rollBack();
+      if ($uploadedPath !== null && is_file($uploadedPath)) {
+        unlink($uploadedPath); // remove the unused upload
+      }
       error_log($e->getMessage());
       $errors[] = 'The course could not be saved. Please try again.';
     }
@@ -109,7 +163,7 @@ $levels = $pdo->query(
       </ul>
     <?php endif; ?>
 
-    <form method="post">
+    <form method="post" enctype="multipart/form-data">
       <label for="title">Title</label>
       <input type="text" id="title" name="title"
              value="<?= htmlspecialchars($title) ?>">
@@ -139,6 +193,12 @@ $levels = $pdo->query(
           </option>
         <?php endforeach; ?>
       </select>
+
+      <label for="file">Upload image (JPG, PNG or WEBP, maximum 2 MB)</label>
+      <input type="file" id="file" name="file" accept="image/jpeg,image/png,image/webp">
+
+      <label for="img_link">Or paste an image link (https://...)</label>
+      <input type="text" id="img_link" name="img_link" value="<?= htmlspecialchars($imgLink ?? '') ?>">
 
       <button type="submit">Add course</button>
       <a href="index.php">Cancel</a>

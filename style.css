@@ -346,6 +346,66 @@ main.form-page {
 }
 .errors li { margin: 0.2rem 0; }
 
+/* ---------- Search and pagination ---------- */
+.search-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+.search-form input[type="search"],
+.search-form select {
+  padding: 0.6rem 0.8rem;
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  color: var(--ink);
+  background: var(--white);
+  border: 1px solid var(--stone);
+  border-radius: 6px;
+}
+.search-form input[type="search"] { flex: 1; min-width: 180px; }
+.search-form button {
+  cursor: pointer;
+  border: 0;
+  background: var(--ink);
+  color: var(--ground);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  padding: 0.7rem 1.2rem;
+  border-radius: 10px;
+}
+.search-form button:hover { background: var(--stone-text); }
+.search-form a {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 2rem;
+}
+.pagination a {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  text-decoration: none;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--stone);
+  background: var(--surface);
+}
+.pagination a:hover { background: var(--periwinkle); }
+.pagination a.current {
+  background: var(--ink);
+  color: var(--ground);
+  border-color: var(--ink);
+}
+
 /* tablet responsive */
 @media (max-width: 768px) {
   nav {

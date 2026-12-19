@@ -9,8 +9,11 @@ if ($id === false || $id < 1) {
 }
 
 $stmt = $pdo->prepare(
-  'SELECT c_id, c_title, c_readMore, c_question, c_description, c_length, cat_id
-   FROM wp_Course WHERE c_id = :id'
+  'SELECT c.c_id, c.c_title, c.c_readMore, c.c_question, c.c_description,
+          c.c_length, c.cat_id, c.res_id, r.img_src
+   FROM wp_Course c
+   INNER JOIN wp_Resource r ON c.res_id = r.res_id
+   WHERE c.c_id = :id'
 );
 $stmt->execute(['id' => $id]);
 $course = $stmt->fetch();
@@ -25,6 +28,7 @@ $description = $course['c_description'];
 $readMore = $course['c_readMore'] ?? '';
 $length = (int) $course['c_length'];
 $catId = (int) $course['cat_id'];
+$imgLink = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $title = trim($_POST['title'] ?? '');
@@ -33,6 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $readMore = trim($_POST['read_more'] ?? '');
   $length = filter_var($_POST['length'] ?? '', FILTER_VALIDATE_INT);
   $catId = filter_var($_POST['cat_id'] ?? '', FILTER_VALIDATE_INT);
+  $imgLink = trim($_POST['img_link'] ?? '');
 
   if ($title === '' || mb_strlen($title) > 100) {
     $errors[] = 'Title is required (maximum 100 characters).';
@@ -60,8 +65,66 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
   }
 
+  $maxSize = 2 * 1024 * 1024; // 2 MB
+  $allowed = [
+    'image/jpeg' => 'jpg',
+    'image/png'  => 'png',
+    'image/webp' => 'webp',
+  ];
+  $newImg = null;       // stays null = keep the current image
+  $uploadedPath = null;
+  $mime = null;
+  $file = $_FILES['file'] ?? null;
+
+  // The pasted link: only http or https, max 255 characters
+  if ($imgLink !== '') {
+    $scheme = strtolower((string) parse_url($imgLink, PHP_URL_SCHEME));
+    if (mb_strlen($imgLink) > 255
+        || !filter_var($imgLink, FILTER_VALIDATE_URL)
+        || !in_array($scheme, ['http', 'https'], true)) {
+      $errors[] = 'The image link must start with http:// or https:// (maximum 255 characters).';
+    }
+  }
+
+  if ($file !== null && $file['error'] !== UPLOAD_ERR_NO_FILE) {
+    if ($file['error'] !== UPLOAD_ERR_OK) {
+      $errors[] = 'The upload failed. Please try again.';
+    } elseif ($file['size'] > $maxSize) {
+      $errors[] = 'File is too large (maximum 2 MB).';
+    } else {
+      $finfo = new finfo(FILEINFO_MIME_TYPE);
+      $mime = $finfo->file($file['tmp_name']);
+      if (!isset($allowed[$mime])) {
+        $errors[] = 'Only JPG, PNG or WEBP images are allowed.';
+        $mime = null;
+      }
+    }
+  }
+
+  if (!$errors && $mime !== null) {
+    $newName = bin2hex(random_bytes(16)) . '.' . $allowed[$mime];
+    $uploadedPath = __DIR__ . '/uploads/' . $newName;
+    if (move_uploaded_file($file['tmp_name'], $uploadedPath)) {
+      $newImg = 'uploads/' . $newName;
+    } else {
+      $errors[] = 'The image could not be saved.';
+      $uploadedPath = null;
+    }
+  } elseif (!$errors && $imgLink !== '') {
+    $newImg = $imgLink;
+  }
+
   if (!$errors) {
     try {
+      $pdo->beginTransaction();
+
+      if ($newImg !== null) {
+        $img = $pdo->prepare(
+          'UPDATE wp_Resource SET img_src = :src WHERE res_id = :res'
+        );
+        $img->execute(['src' => $newImg, 'res' => $course['res_id']]);
+      }
+
       $upd = $pdo->prepare(
         'UPDATE wp_Course
          SET c_title = :title, c_readMore = :readmore, c_question = :question,
@@ -77,9 +140,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'cat' => $catId,
         'id' => $id
       ]);
+
+      $pdo->commit();
+
+      // The save worked: remove the old uploaded file, if there was one
+      $old = (string) ($course['img_src'] ?? '');
+      if ($newImg !== null && strpos($old, 'uploads/') === 0) {
+        $oldPath = __DIR__ . '/uploads/' . basename($old);
+        if (is_file($oldPath)) {
+          unlink($oldPath);
+        }
+      }
+
       header('Location: index.php');
       exit;
     } catch (PDOException $e) {
+      $pdo->rollBack();
+      if ($uploadedPath !== null && is_file($uploadedPath)) {
+        unlink($uploadedPath);
+      }
       error_log($e->getMessage());
       $errors[] = 'The course could not be saved. Please try again.';
     }
@@ -110,7 +189,7 @@ $levels = $pdo->query(
       </ul>
     <?php endif; ?>
 
-    <form method="post">
+    <form method="post" enctype="multipart/form-data">
       <label for="title">Title</label>
       <input type="text" id="title" name="title"
              value="<?= htmlspecialchars($title) ?>">
@@ -140,6 +219,12 @@ $levels = $pdo->query(
           </option>
         <?php endforeach; ?>
       </select>
+
+      <label for="file">Upload image (JPG, PNG or WEBP, maximum 2 MB)</label>
+      <input type="file" id="file" name="file" accept="image/jpeg,image/png,image/webp">
+
+      <label for="img_link">Or paste an image link (https://...)</label>
+      <input type="text" id="img_link" name="img_link" value="<?= htmlspecialchars($imgLink ?? '') ?>">
 
       <button type="submit">Save changes</button>
       <a href="index.php">Cancel</a>

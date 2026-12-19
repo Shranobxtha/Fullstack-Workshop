@@ -9,7 +9,10 @@ if ($id === false || $id < 1) {
 }
 
 $stmt = $pdo->prepare(
-  'SELECT c_id, c_title, res_id FROM wp_Course WHERE c_id = :id'
+  'SELECT c.c_id, c.c_title, c.res_id, r.img_src
+   FROM wp_Course c
+   INNER JOIN wp_Resource r ON c.res_id = r.res_id
+   WHERE c.c_id = :id'
 );
 $stmt->execute(['id' => $id]);
 $course = $stmt->fetch();
@@ -36,8 +39,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       'res' => $course['res_id'],
       'res2' => $course['res_id']
     ]);
+    $resourceDeleted = $delRes->rowCount() > 0;
 
     $pdo->commit();
+
+    $img = (string) ($course['img_src'] ?? '');
+    if ($resourceDeleted && strpos($img, 'uploads/') === 0) {
+      $path = __DIR__ . '/uploads/' . basename($img);
+      if (is_file($path)) {
+        unlink($path);
+      }
+    }
+    
     header('Location: index.php');
     exit;
   } catch (PDOException $e) {

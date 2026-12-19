@@ -1,3 +1,101 @@
+<?php
+require __DIR__ . '/connect.php';
+require_once 'functions.php';
+
+// ---- Full list: used by Beginner, Intermediate and "at a glance" ----
+$allStmt = $pdo->prepare(
+  'SELECT LPAD(c.c_id, 2, "0") AS id,
+          r.card_type AS card,
+          r.img_alt,
+          r.img_src,
+          c.c_question AS question,
+          c.c_title AS title,
+          c.c_description AS description,
+          c.c_readMore AS read_more,
+          cat.cat_level,
+          c.c_length
+   FROM wp_Course c
+   INNER JOIN wp_Resource r ON c.res_id = r.res_id
+   INNER JOIN wp_Category cat ON c.cat_id = cat.cat_id
+   ORDER BY c.c_id'
+);
+$allStmt->execute();
+$allCourses = $allStmt->fetchAll();
+
+// Temporary bridge for the old "category" shape
+foreach ($allCourses as $i => $row) {
+  $allCourses[$i]['category'] = [
+    'Level' => $row['cat_level'],
+    'Length' => $row['c_length']
+  ];
+}
+
+$beginnerCourses = getCoursesByLevel($allCourses, "Beginner");
+$intermediateCourses = getCoursesByLevel($allCourses, "Intermediate");
+$courseSummaries = getCourseSummaries($allCourses);
+$totalWeeks = getTotalWeeks($allCourses);
+
+// ---- Popular Courses: search, filter, pagination ----
+$search = trim($_GET['q'] ?? '');
+$levelId = filter_var($_GET['level'] ?? '', FILTER_VALIDATE_INT);
+$page = max(1, (int) ($_GET['page'] ?? 1));
+$perPage = 10;
+
+$where = [];
+$params = [];
+
+if ($search !== '') {
+  $where[] = 'c.c_title LIKE :search';
+  $params['search'] = '%' . $search . '%';
+}
+if ($levelId !== false && $levelId > 0) {
+  $where[] = 'c.cat_id = :level';
+  $params['level'] = $levelId;
+}
+
+// $where holds only fixed SQL text; every user value is bound below.
+$whereSql = $where ? ' WHERE ' . implode(' AND ', $where) : '';
+$fromSql = ' FROM wp_Course c
+             INNER JOIN wp_Resource r ON c.res_id = r.res_id
+             INNER JOIN wp_Category cat ON c.cat_id = cat.cat_id';
+
+// Count with the SAME FROM, JOIN and WHERE
+$count = $pdo->prepare('SELECT COUNT(*)' . $fromSql . $whereSql);
+$count->execute($params);
+$totalRecords = (int) $count->fetchColumn();
+$totalPages = max(1, (int) ceil($totalRecords / $perPage));
+
+// Fix an out-of-range page before working out the offset
+$page = min($page, $totalPages);
+$offset = ($page - 1) * $perPage;
+
+$sql = 'SELECT LPAD(c.c_id, 2, "0") AS id,
+               c.c_id AS course_id,
+               r.card_type AS card,
+               r.img_alt,
+               r.img_src,
+               c.c_question AS question,
+               c.c_title AS title,
+               c.c_description AS description,
+               c.c_readMore AS read_more'
+     . $fromSql . $whereSql
+     . ' ORDER BY c.c_id'
+     . ' LIMIT :limit OFFSET :offset';
+
+$stmt = $pdo->prepare($sql);
+foreach ($params as $key => $value) {
+  $stmt->bindValue(':' . $key, $value);
+}
+$stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+$stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+$stmt->execute();
+$courses = $stmt->fetchAll();
+
+// The levels for the filter dropdown
+$levels = $pdo->query(
+  'SELECT cat_id, cat_level FROM wp_Category ORDER BY cat_id'
+)->fetchAll();
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -44,44 +142,23 @@
       </section>
       <section class="gallery-section" id="popular">
         <h2>Popular Courses</h2>
+        <form method="get" action="index.php#popular" class="search-form">
+          <input type="search" name="q" placeholder="Search courses"
+                 value="<?= htmlspecialchars($search) ?>">
+          <select name="level">
+            <option value="">All levels</option>
+            <?php foreach ($levels as $l): ?>
+              <option value="<?= (int) $l['cat_id'] ?>"
+                <?= (int) $l['cat_id'] === $levelId ? 'selected' : '' ?>>
+                <?= htmlspecialchars($l['cat_level']) ?>
+              </option>
+            <?php endforeach; ?>
+          </select>
+          <button type="submit">Search</button>
+          <a href="index.php#popular">Reset</a>
+        </form>
         <div class="gallery">
           <?php
-            require __DIR__ . '/connect.php';
-            require_once 'functions.php';
-
-            $stmt = $pdo->prepare(
-              'SELECT LPAD(c.c_id, 2, "0") AS id,
-                      r.card_type AS card,
-                      r.img_alt,
-                      r.img_src,
-                      c.c_question AS question,
-                      c.c_title AS title,
-                      c.c_description AS description,
-                      c.c_readMore AS read_more,
-                      cat.cat_level,
-                      c.c_length
-               FROM wp_Course c
-               INNER JOIN wp_Resource r ON c.res_id = r.res_id
-               INNER JOIN wp_Category cat ON c.cat_id = cat.cat_id
-               ORDER BY c.c_id'
-            );
-            $stmt->execute();
-            $courses = $stmt->fetchAll();
-
-            // Temporary bridge: your Beginner/Intermediate/glance sections still
-            // expect the old "category" shape. We remove this in a later step.
-            foreach ($courses as $i => $course) {
-              $courses[$i]['category'] = [
-                'Level' => $course['cat_level'],
-                'Length' => $course['c_length']
-              ];
-            }
-
-            $beginnerCourses = getCoursesByLevel($courses, "Beginner");
-            $intermediateCourses = getCoursesByLevel($courses, "Intermediate");
-            $courseSummaries = getCourseSummaries($courses);
-            $totalWeeks = getTotalWeeks($courses);
-
             if (!$courses) {
               echo "<p>No records found.</p>";
             }
@@ -94,13 +171,32 @@
               echo "  <h3>" . htmlspecialchars($course['title']) . "</h3>";
               echo "  <p>" . htmlspecialchars($course['description']) . "</p>";
               echo "  <a href='" . htmlspecialchars($course['read_more'] ?? '#') . "' class='card-link'>Read more</a>";
-              echo "  <a href='edit.php?id=" . (int) $course['id'] . "' class='card-link'>Edit</a>";
-              echo "  <a href='delete.php?id=" . (int) $course['id'] . "' class='card-link'>Delete</a>";
+              echo "  <a href='edit.php?id=" . (int) $course['course_id'] . "' class='card-link'>Edit</a>";
+              echo "  <a href='delete.php?id=" . (int) $course['course_id'] . "' class='card-link'>Delete</a>";
               echo "</div>";
               echo "</article>";
             }
           ?>
         </div>
+        <?php if ($totalPages > 1): ?>
+          <nav class="pagination">
+            <?php
+              // Keep the search and filter values in every page link
+              for ($i = 1; $i <= $totalPages; $i++) {
+                $linkParams = ['page' => $i];
+                if ($search !== '') {
+                  $linkParams['q'] = $search;
+                }
+                if ($levelId !== false && $levelId > 0) {
+                  $linkParams['level'] = $levelId;
+                }
+                $url = 'index.php?' . http_build_query($linkParams) . '#popular';
+                $class = ($i === $page) ? " class='current'" : '';
+                echo "<a href='" . htmlspecialchars($url) . "'$class>$i</a> ";
+              }
+            ?>
+          </nav>
+        <?php endif; ?>
       </section>
 
       <section class="gallery-section" id="beginner">
