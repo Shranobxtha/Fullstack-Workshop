@@ -1,4 +1,6 @@
 <?php
+require 'session_config.php';
+require 'auth_check.php';
 require __DIR__ . '/connect.php';
 require_once 'functions.php';
 
@@ -178,6 +180,22 @@ $levels = $pdo->query(
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <header class="site-header">
+    <nav>
+      <a href="adminIndex.php" class="logo">Student <span>Learning</span> <span>Platform</span></a>
+
+      <ul class="nav-links">
+        <li><a href="adminIndex.php/#popular">Courses</a></li>
+        <li><a href="add.php">Add Course</a></li>
+        <li><a href="adminIndex.php/#video">Videos</a></li>
+        <li><a href="adminIndex.php/#about">About Us</a></li>
+      </ul>
+
+      <ul class="nav-login">
+        <li><a href="logout.php" class="button" id="login">Logout</a></li>
+      </ul>
+    </nav>
+  </header>
   <main class="form-page">
     <h1>Edit course</h1>
 
@@ -227,8 +245,13 @@ $levels = $pdo->query(
       <input type="text" id="img_link" name="img_link" value="<?= htmlspecialchars($imgLink ?? '') ?>">
 
       <button type="submit">Save changes</button>
-      <a href="index.php">Cancel</a>
+      <a href="adminIndex.php">Cancel</a>
     </form>
   </main>
+  <footer id="contact">
+    <p>Kathmandu</p>
+    <p class="footer-mail"><a href="#">slp@xyz.com</a></p>
+    <small>Built for Enabling people to code.</small>
+  </footer>
 </body>
 </html>

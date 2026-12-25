@@ -114,14 +114,13 @@ $levels = $pdo->query(
 
 			<ul class="nav-links">
 				<li><a href="#popular">Courses</a></li>
-				<li><a href="add.php">Add Course</a></li>
 				<li><a href="#video">Videos</a></li>
 				<li><a href="#about">About Us</a></li>
 			</ul>
 
 			<ul class="nav-login">
-				<li><a href="#login" class="button" id="login">Login</a></li>
-				<li><a href="#signup" class="button" id="SignUp">Sign Up</a></li>
+				<li><a href="login.php" class="button" id="login">Login</a></li>
+				<li><a href="register.php" class="button" id="SignUp">Sign Up</a></li>
 			</ul>
 		</nav>
 	</header>
@@ -174,8 +173,8 @@ $levels = $pdo->query(
               echo "  <h3>" . htmlspecialchars($course['title']) . "</h3>";
               echo "  <p>" . htmlspecialchars($course['description']) . "</p>";
               echo "  <a href='" . htmlspecialchars($course['read_more'] ?? '#') . "' class='card-link'>Read more</a>";
-              echo "  <a href='edit.php?id=" . (int) $course['course_id'] . "' class='card-link'>Edit</a>";
-              echo "  <a href='delete.php?id=" . (int) $course['course_id'] . "' class='card-link'>Delete</a>";
+              // echo "  <a href='edit.php?id=" . (int) $course['course_id'] . "' class='card-link'>Edit</a>";
+              // echo "  <a href='delete.php?id=" . (int) $course['course_id'] . "' class='card-link'>Delete</a>";
               echo "</div>";
               echo "</article>";
             }
@@ -313,8 +312,7 @@ $levels = $pdo->query(
         Your browser does not support audio element.
       </audio>
     </aside>
-
-</main>
+  </main>
 
 <footer id="contact">
     <p>Kathmandu</p>

@@ -1,4 +1,6 @@
 <?php
+require 'session_config.php';
+require 'auth_check.php';
 require __DIR__ . '/connect.php';
 require_once 'functions.php';
 
