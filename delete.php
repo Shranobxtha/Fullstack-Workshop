@@ -6,7 +6,7 @@ require_once 'functions.php';
 
 $id = filter_var($_GET['id'] ?? '', FILTER_VALIDATE_INT);
 if ($id === false || $id < 1) {
-  header('Location: index.php');
+  header('Location: adminIndex.php');
   exit;
 }
 

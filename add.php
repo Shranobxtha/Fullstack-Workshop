@@ -127,7 +127,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       ]);
 
       $pdo->commit();
-      header('Location: index.php');
+      header('Location: adminIndex.php');
       exit;
     } catch (PDOException $e) {
       $pdo->rollBack();

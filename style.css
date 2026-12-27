@@ -126,6 +126,7 @@ main { padding: 3rem 2rem; max-width: 1180px; margin: 0 auto; }
   display: flex;
   flex-direction: column;
   flex-grow: 1;
+  max-width: 270px;
 }
 .card-body p { color: var(--stone-text); font-size: 0.93rem; }
 .card-meta {
@@ -150,6 +151,10 @@ main { padding: 3rem 2rem; max-width: 1180px; margin: 0 auto; }
   text-transform: uppercase;
   letter-spacing: 0.1em;
   padding-top: 0.9rem;
+}
+.card h3 {
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 .feature { background: var(--lavender); }
 .feature .card-body p { color: var(--ink); }

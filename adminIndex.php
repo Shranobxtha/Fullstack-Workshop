@@ -194,7 +194,7 @@ $levels = $pdo->query(
                 if ($levelId !== false && $levelId > 0) {
                   $linkParams['level'] = $levelId;
                 }
-                $url = 'index.php?' . http_build_query($linkParams) . '#popular';
+                $url = 'adminIndex.php?' . http_build_query($linkParams) . 'adminIndex.php/#popular';
                 $class = ($i === $page) ? " class='current'" : '';
                 echo "<a href='" . htmlspecialchars($url) . "'$class>$i</a> ";
               }
